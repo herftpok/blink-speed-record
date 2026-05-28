@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="glyph_nav_location_28" clip-path="url(#clip0_0_294)">
+<g id="Vector">
+<path id="Line 3" d="M26 15.5C26.8284 15.5 27.5 14.8284 27.5 14C27.5 13.1716 26.8284 12.5 26 12.5L26 14L26 15.5ZM23 14L23 15.5L26 15.5L26 14L26 12.5L23 12.5L23 14Z" fill="var(--stroke-0, white)"/>
+<path id="Line 4" d="M2 15.5C1.17157 15.5 0.5 14.8284 0.5 14C0.5 13.1716 1.17157 12.5 2 12.5L2 14L2 15.5ZM5 14L5 15.5L2 15.5L2 14L2 12.5L5 12.5L5 14Z" fill="var(--stroke-0, white)"/>
+<path id="Line 5" d="M15.5 26C15.5 26.8284 14.8284 27.5 14 27.5C13.1716 27.5 12.5 26.8284 12.5 26L14 26L15.5 26ZM14 23L15.5 23L15.5 26L14 26L12.5 26L12.5 23L14 23Z" fill="var(--stroke-0, white)"/>
+<path id="Line 6" d="M15.5 2C15.5 1.17157 14.8284 0.5 14 0.5C13.1716 0.5 12.5 1.17157 12.5 2L14 2L15.5 2ZM14 5L15.5 5L15.5 2L14 2L12.5 2L12.5 5L14 5Z" fill="var(--stroke-0, white)"/>
+<circle id="Ellipse 13" cx="14" cy="14" r="2" fill="var(--fill-0, white)"/>
+<path id="Ellipse 12" d="M14 5.5C18.6944 5.5 22.5 9.30558 22.5 14C22.5 18.6944 18.6944 22.5 14 22.5C9.30558 22.5 5.5 18.6944 5.5 14C5.5 9.30558 9.30558 5.5 14 5.5Z" stroke="var(--stroke-0, white)" stroke-width="3"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_294">
+<rect width="28" height="28" fill="white"/>
+</clipPath>
+</defs>
+</svg>

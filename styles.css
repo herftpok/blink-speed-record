@@ -1,0 +1,961 @@
+/* ============================================================
+ * BLINK — экран рекорда скорости (v4)
+ * Дизайн-токены из Figma route-screen (1:20855)
+ * ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --c-white: #ffffff;
+  --c-black: #000000;
+  --c-black-25: rgba(0, 0, 0, 0.25);
+  --c-black-60: rgba(0, 0, 0, 0.6);
+
+  --font-display: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-text: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Inter',
+    'Segoe UI', sans-serif;
+
+  --r-square: 12px;
+  --r-card: 16px;
+  --r-cta: 20px;
+  --r-pin: 17.9px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+
+  --blink-gradient: conic-gradient(
+    from 90deg,
+    #f1c6dd 0%, #c1a4e8 13.9%, #b8e2fb 23.9%,
+    #f2efe8 37.5%, #f9dcdd 47.8%, #e1c1e5 55.8%,
+    #bdafe3 62.4%, #c7edeb 72%, #e7f5eb 83%,
+    #f2f0e7 91.3%, #ddc1e1 100%
+  );
+}
+
+html, body {
+  min-height: 100%;
+  font-family: var(--font-text);
+  color: var(--c-black);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-x: none;
+}
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+  padding: 16px;
+  overflow-x: hidden;
+  background:
+    radial-gradient(60% 80% at 50% 0%, #2a1830 0%, transparent 60%),
+    radial-gradient(60% 60% at 50% 100%, #0e1a30 0%, transparent 60%),
+    #050507;
+}
+@media (min-width: 980px) {
+  body {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 40px;
+    padding: 32px;
+    min-height: 100vh;
+  }
+}
+
+button { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+img { display: block; }
+
+/* ============================================================
+ * SCREEN SHELL — phone-frame, всегда статичный блок
+ * ============================================================ */
+.screen {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--c-white);
+  isolation: isolate;
+  border-radius: 50px;
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 0 8px #0a0a0c,
+    0 0 0 9px rgba(255, 255, 255, 0.06);
+}
+/* масштабирование под viewport на mobile/tablet — управляется JS (fitScreen()) */
+/* при column-layout телефон scale + отрицательный margin-bottom для flow */
+
+/* ============================================================
+ * MAP
+ * ============================================================ */
+.map-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #eef0e7;
+}
+.map-bg {
+  position: absolute;
+  top: 0;
+  left: -343px;
+  width: 1425px;
+  height: 844px;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: 40% 30%;
+  animation: mapBreath 14s ease-in-out infinite, mapEnter 1.2s ease-out both;
+}
+@keyframes mapEnter {
+  from { transform: scale(1.06); opacity: 0; }
+  to   { transform: scale(1);    opacity: 1; }
+}
+@keyframes mapBreath {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.025); }
+}
+
+/* ============================================================
+ * BLINK GRADIENT VEIL
+ * ============================================================ */
+.blink-gradient {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--blink-gradient);
+  -webkit-mask: radial-gradient(140% 70% at 50% 0%,
+    rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.16) 40%, rgba(0,0,0,0) 70%);
+          mask: radial-gradient(140% 70% at 50% 0%,
+    rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.16) 40%, rgba(0,0,0,0) 70%);
+  mix-blend-mode: multiply;
+  opacity: 0.7;
+}
+
+/* ============================================================
+ * ROUTE (чёрная линия как в Figma)
+ * ============================================================ */
+.route-svg {
+  position: absolute;
+  left: 130px;
+  top: 235px;
+  width: 135px;
+  height: 205px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
+}
+.is-animated .route-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: routeDraw 1.6s cubic-bezier(0.35, 0.1, 0.25, 1) 0.25s forwards;
+}
+@keyframes routeDraw { to { stroke-dashoffset: 0; } }
+
+/* ============================================================
+ * START DOT (точка начала маршрута — в нижнем-левом конце)
+ * ============================================================ */
+.start-dot {
+  position: absolute;
+  /* конец path-а в screen-coords ~ (174, 433), центрируем 32px дот */
+  left: 158px;
+  top: 417px;
+  width: 32px;
+  height: 32px;
+  z-index: 4;
+}
+.is-animated .start-dot {
+  animation: dotPop .6s cubic-bezier(0.34, 1.5, 0.65, 1) 0.25s both;
+}
+@keyframes dotPop {
+  0%   { opacity: 0; transform: scale(0); }
+  60%  { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ============================================================
+ * SPEED OVERLAY — наклонная sticker-надпись как «1,2 км»
+ * ============================================================ */
+.speed-overlay {
+  position: absolute;
+  left: 50%;
+  top: 310px;
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+}
+.speed-overlay-text {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 56px;
+  line-height: 0.95;
+  letter-spacing: -2.4px;
+  color: var(--c-black);
+  -webkit-text-stroke: 5px var(--c-white);
+  paint-order: stroke fill;
+  filter:
+    drop-shadow(0 3px 0 #fff)
+    drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  text-transform: lowercase;
+  white-space: nowrap;
+  transform: rotate(-13deg);
+  transform-origin: center;
+}
+.is-animated .speed-overlay-text {
+  animation: speedPop .85s cubic-bezier(0.34, 1.45, 0.6, 1.05) .5s both;
+}
+@keyframes speedPop {
+  0%   { opacity: 0; transform: rotate(-13deg) scale(0.4); }
+  60%  { opacity: 1; transform: rotate(-13deg) scale(1.1); }
+  100% { opacity: 1; transform: rotate(-13deg) scale(1); }
+}
+
+/* ============================================================
+ * SPEED PIN — Толян: имя + голова(аватар+машина) + указатель + точка + хвост
+ * Якорная точка прицеливается на конец маршрута (~ 231, 160)
+ * ============================================================ */
+.speed-pin {
+  position: absolute;
+  left: 70px;
+  top: 112px;
+  width: 250px;
+  height: 185px;
+  z-index: 7;
+  pointer-events: none;
+}
+
+/* --- Имя ТОЛЯН ровно по центру над головой (head center @ relative 164) --- */
+.pin-name {
+  position: absolute;
+  left: 64px;
+  width: 200px;
+  top: 6px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.4px;
+  line-height: 1;
+  color: var(--c-black);
+  text-transform: uppercase;
+  -webkit-text-stroke: 4px var(--c-white);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+}
+.is-animated .pin-name {
+  animation: namefPop .6s cubic-bezier(0.34, 1.5, 0.6, 1) 1.45s both;
+}
+@keyframes namefPop {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.6); }
+  60%  { opacity: 1; transform: translateY(0) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --- Голова: аватар + красная машина (готовый ассет) --- */
+.pin-head {
+  position: absolute;
+  left: 114px;
+  top: 36px;
+  width: 100px;
+  height: auto;
+  z-index: 3;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.28));
+  transform-origin: 50% 100%;
+}
+.is-animated .pin-head {
+  animation: headDrop .8s cubic-bezier(0.34, 1.45, 0.6, 1) .85s both;
+}
+@keyframes headDrop {
+  0%   { opacity: 0; transform: translateY(-26px) scale(0.5) rotate(-6deg); }
+  60%  { opacity: 1; transform: translateY(0) scale(1.07) rotate(2deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+/* --- Ракетный хвост слева (nozzle прячется за головой) --- */
+.pin-trail-img {
+  position: absolute;
+  /* центр головы ~ relative 164. nozzle (правая часть картинки) уходит под голову */
+  right: 56px;
+  top: 44px;
+  width: 168px;
+  height: auto;
+  object-fit: contain;
+  z-index: 2;
+  filter: drop-shadow(0 4px 16px rgba(255, 90, 40, 0.5));
+}
+.is-animated .pin-trail-img {
+  transform-origin: 100% 50%;
+  animation: trailIn .7s cubic-bezier(0.25, 0.7, 0.3, 1) 1.55s both,
+             trailFlicker 1.6s ease-in-out 2.3s infinite;
+}
+@keyframes trailIn {
+  /* sjимаем к правому краю (transform-origin: 100% 50%) — правый край
+     остаётся за головой, пламя «прорастает» из-под неё ВЛЕВО */
+  from { opacity: 0; transform: scaleX(0.3); }
+  to   { opacity: 1; transform: scaleX(1); }
+}
+@keyframes trailFlicker {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.8; }
+}
+
+/* ============================================================
+ * STICKERS — графика-узнаваемость BLINK
+ * ============================================================ */
+.sticker {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.18));
+}
+/* баклажан выглядывает из верхне-правого края карточки */
+.sticker-eggplant {
+  width: 112px;
+  height: 112px;
+  top: -62px;
+  right: 8px;
+  z-index: 9;
+  transform: rotate(18deg);
+}
+.is-animated .sticker-eggplant {
+  animation: stickerInRight .7s cubic-bezier(0.34, 1.5, 0.65, 1) 1.85s both,
+             eggplantWobble 4s ease-in-out 2.85s infinite;
+}
+@keyframes stickerInRight {
+  0%   { opacity: 0; transform: rotate(-30deg) scale(0) translateY(30px); }
+  100% { opacity: 1; transform: rotate(18deg) scale(1) translateY(0); }
+}
+@keyframes eggplantWobble {
+  0%, 100% { transform: rotate(18deg); }
+  50%      { transform: rotate(11deg); }
+}
+
+/* звезда выглядывает из верхне-левого края карточки */
+.sticker-star-small {
+  width: 84px;
+  height: 84px;
+  top: -42px;
+  left: 14px;
+  z-index: 9;
+  transform: rotate(-20deg);
+}
+.is-animated .sticker-star-small {
+  animation: stickerInLeft .7s cubic-bezier(0.34, 1.5, 0.65, 1) 2s both,
+             starSmallWobble 3.6s ease-in-out 3s infinite;
+}
+@keyframes stickerInLeft {
+  0%   { opacity: 0; transform: rotate(30deg) scale(0) translateY(30px); }
+  100% { opacity: 1; transform: rotate(-20deg) scale(1) translateY(0); }
+}
+@keyframes starSmallWobble {
+  0%, 100% { transform: rotate(-20deg); }
+  50%      { transform: rotate(-26deg); }
+}
+
+/* ============================================================
+ * STATUS BAR + BLINK LOGO
+ * ============================================================ */
+.status-bar {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 47px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 26px 0;
+  color: var(--c-black);
+}
+.status-time {
+  font-family: var(--font-text);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.408px;
+  font-feature-settings: 'case' 1;
+  min-width: 54px;
+}
+.status-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 54px;
+  justify-content: flex-end;
+}
+.status-right svg { opacity: 0.95; }
+
+.blink-logo {
+  position: absolute;
+  left: 50%;
+  top: 11px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--c-black);
+  padding: 5px 8px;
+  border-radius: 100px;
+  height: 26px;
+}
+.blink-logo-star { width: 16px; height: 16px; }
+.blink-logo-text { width: 39px; height: 8.3px; margin-top: 1px; }
+
+/* ============================================================
+ * CLOSE BUTTON
+ * ============================================================ */
+.square-btn {
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-black-25);
+  border-radius: var(--r-square);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--c-white);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.square-btn:active { transform: scale(0.94); background: rgba(0, 0, 0, 0.4); }
+.square-btn img { width: 20px; height: 20px; }
+
+.square-btn-close {
+  position: absolute;
+  top: 60px;
+  right: 16px;
+  z-index: 10;
+}
+
+/* ============================================================
+ * BOTTOM CARD
+ * ============================================================ */
+.bottom-card {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 8;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.9) 18%,
+    var(--c-white) 38%,
+    var(--c-white) 100%
+  );
+  padding: 48px 20px calc(34px + var(--safe-bot));
+  overflow: visible;
+  animation: cardRise .7s cubic-bezier(0.2, 0.7, 0.3, 1) .2s both;
+}
+@keyframes cardRise {
+  from { transform: translateY(40px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.bottom-content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  align-items: center;
+}
+
+.is-animated .reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: revealIn .55s cubic-bezier(0.2, 0.7, 0.3, 1) var(--rev-delay, 0s) forwards;
+}
+@keyframes revealIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Rank block ---------- */
+.rank-block {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.rank-headline {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.05;
+  letter-spacing: -0.6px;
+  color: var(--c-black);
+  text-transform: lowercase;
+}
+.rank-num {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -1.4px;
+  background: linear-gradient(135deg, #ff7a3d 0%, #ff3d8a 50%, #c14ad8 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0;
+  padding: 0 2px;
+  transform: translateY(4px);
+}
+.rank-quip {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.2px;
+  color: var(--c-black-60);
+  text-transform: lowercase;
+}
+
+/* ============================================================
+ * CTA
+ * ============================================================ */
+.cta-btn {
+  width: 358px;
+  max-width: 100%;
+  height: 56px;
+  background: var(--c-black);
+  color: var(--c-white);
+  border-radius: var(--r-cta);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  transition: transform 0.12s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+.cta-btn:active { transform: translateY(1px); }
+.cta-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.18) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: ctaShine 5s ease-in-out 2s infinite;
+}
+@keyframes ctaShine {
+  0%   { transform: translateX(-100%); }
+  20%  { transform: translateX(100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ============================================================
+ * HOME INDICATOR
+ * ============================================================ */
+.home-indicator {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 134px;
+  height: 5px;
+  border-radius: 100px;
+  background: var(--c-black);
+  opacity: 0.85;
+  z-index: 11;
+}
+
+/* ============================================================
+ * iOS SHARE SHEET — системная модалка шеринга с iOS-анимацией
+ * ============================================================ */
+.ios-share {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  font-family: var(--font-text);
+}
+.ios-share.open { pointer-events: auto; }
+
+.ios-share-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.32);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.ios-share.open .ios-share-backdrop { opacity: 1; }
+
+.ios-share-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 470px;            /* окно показывает только нижнюю (sheet) часть png */
+  overflow: hidden;
+  transform: translateY(110%);
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.ios-share.open .ios-share-sheet { transform: translateY(0); }
+
+/* сама картинка-шит из Figma, прижата к низу (белый верх уходит за окно) */
+.iss-img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+/* невидимая зона-закрытие поверх нарисованного крестика */
+.iss-close-hit {
+  position: absolute;
+  top: 16px;
+  right: 12px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  z-index: 2;
+  background: transparent;
+}
+
+.iss-grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.16);
+  margin: 0 auto 8px;
+}
+
+/* header */
+.iss-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px 12px;
+}
+.iss-app-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #2aa6ff, #0a6cf0);
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.iss-app-icon img { width: 26px; height: 26px; filter: brightness(0) invert(1); }
+.iss-header-text { flex: 1; min-width: 0; }
+.iss-title {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.22;
+  color: #000;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.iss-url { font-size: 14px; color: #86868b; margin-top: 2px; }
+.iss-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: rgba(118, 118, 128, 0.16);
+  display: grid;
+  place-items: center;
+}
+.iss-close:active { background: rgba(118, 118, 128, 0.28); }
+
+.iss-divider { height: 1px; background: rgba(0, 0, 0, 0.08); }
+
+/* rows */
+.iss-row {
+  display: flex;
+  gap: 16px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.iss-row::-webkit-scrollbar { display: none; }
+
+.iss-contact,
+.iss-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  width: 62px;
+}
+.iss-avatar {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--a, #999), var(--b, #555));
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.5px;
+}
+.iss-name,
+.iss-app-name {
+  font-size: 12px;
+  line-height: 1.15;
+  color: #1c1c1e;
+  text-align: center;
+}
+.iss-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid #ededf2;
+}
+.iss-badge-wa  { background: #25d366; }
+.iss-badge-msg { background: #4cd964; }
+
+.iss-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+
+/* actions */
+.iss-actions {
+  padding: 4px 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.iss-action {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  background: #fff;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 17px;
+  color: #000;
+}
+.iss-action:active { background: #e8e8ec; }
+
+/* ============================================================
+ * PM ANALYSIS SIDEBAR — воронка + источники
+ * desktop: справа от телефона. mobile: снизу.
+ * ============================================================ */
+.pm-analysis {
+  width: 100%;
+  max-width: 420px;
+  background: #15151c;
+  color: #d8d8e0;
+  border-radius: 24px;
+  padding: 26px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-text);
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+@media (min-width: 980px) {
+  .pm-analysis {
+    width: 400px;
+    max-width: 400px;
+    position: sticky;
+    top: 32px;
+  }
+}
+
+.pm-analysis h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.1;
+  color: #fff;
+  text-transform: lowercase;
+  margin: 0 0 4px;
+  letter-spacing: -0.4px;
+}
+.pm-head p {
+  font-size: 12px;
+  color: #8a8a96;
+  margin: 0 0 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* funnel — настоящая воронка из SVG-трапеций + лейблы справа */
+.funnel {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 24px;
+  min-height: 320px;
+}
+.fn-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 0 18px rgba(255, 61, 138, 0.18));
+}
+.fn-labels {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  height: 100%;
+}
+.fn-labels li {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--y);
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fn-labels li:first-child { transform: translateY(0); }
+.fn-labels li:last-child  { transform: translateY(-100%); }
+.fn-name {
+  font-size: 12px;
+  color: #8a8a96;
+  text-transform: lowercase;
+  line-height: 1.2;
+}
+.fn-vals {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.fn-vals b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+}
+.fn-vals em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 11px;
+  color: #ff9c5a;
+  letter-spacing: 0.3px;
+}
+
+/* sources — только цитаты, без интерпретаций */
+.pm-sources h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #6e6e7a;
+  margin: 0 0 10px;
+}
+.pm-sources ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  counter-reset: src;
+}
+.pm-sources li {
+  padding-left: 26px;
+  position: relative;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #a5a5b0;
+  counter-increment: src;
+}
+.pm-sources li::before {
+  content: counter(src);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  color: #ececf0;
+}
+.pm-sources b {
+  color: #ececf0;
+  font-weight: 700;
+  display: block;
+  margin: 4px 0 3px;
+}
+.pm-sources q {
+  display: block;
+  font-style: italic;
+  color: #c0c0c8;
+  padding: 2px 0 2px 8px;
+  border-left: 2px solid rgba(255, 122, 61, 0.45);
+}
+.pm-sources q::before { content: '«'; }
+.pm-sources q::after  { content: '»'; }
+
+.src-tag {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 10px;
+  text-transform: lowercase;
+  letter-spacing: 0.2px;
+  color: #ff9c5a;
+  background: rgba(255, 122, 61, 0.12);
+  border: 1px solid rgba(255, 122, 61, 0.3);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.pm-sources small {
+  display: block;
+  font-size: 11px;
+  color: #7a7a84;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* ============================================================
+ * prefers-reduced-motion
+ * ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,17 @@
+# generated screenshots
+preview*.png
+
+# raw source of share-sheet (the served version is assets/share-sheet.png)
+Share - Light.png
+
+# system
+.DS_Store
+*.swp
+
+# editor / tools
+.vscode/
+.idea/
+
+# local claude config
+.claude/
+.claude-plugin/

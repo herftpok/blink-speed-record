@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no"
+  />
+  <meta name="theme-color" content="#ffffff" />
+  <title>blink · ты #1</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="screen">
+
+    <!-- ========== MAP LAYER ========== -->
+    <div class="map-wrap" aria-hidden="true">
+      <img src="assets/map.png" class="map-bg" alt="" />
+    </div>
+
+    <!-- ========== BLINK GRADIENT VEIL ========== -->
+    <div class="blink-gradient" aria-hidden="true"></div>
+
+    <!-- ========== ROUTE LINE (по улицам, в обход воды) ========== -->
+    <svg
+      class="route-svg"
+      viewBox="0 0 135 205"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        class="route-path"
+        d="M44 198 L60 168 L52 130 L80 104 L70 64 L98 40 L102 6"
+        fill="none"
+        stroke="black"
+        stroke-width="5.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        pathLength="1"
+      />
+    </svg>
+
+    <!-- ========== START DOT (точка начала маршрута) ========== -->
+    <img src="assets/you.svg" class="start-dot" alt="старт" />
+
+    <!-- ========== SPEED OVERLAY (наклонная надпись как «1,2 км») ========== -->
+    <div class="speed-overlay" aria-label="168 километров в час">
+      <span class="speed-overlay-text">168 км/ч</span>
+    </div>
+
+    <!-- ========== SPEED PIN (Толян: голова + машина + хвост + имя) ========== -->
+    <div class="speed-pin" id="speedPin">
+      <img
+        src="assets/rocket-trail2.png"
+        class="pin-trail-img"
+        alt=""
+        aria-hidden="true"
+      />
+      <div class="pin-name">ТОЛЯН</div>
+      <img class="pin-head" src="assets/pin-full.png" alt="толян" />
+    </div>
+
+    <!-- ========== STATUS BAR + BLINK LOGO ========== -->
+    <header class="status-bar">
+      <div class="status-time">4:20</div>
+      <div class="blink-logo">
+        <img src="assets/blink-star.svg" alt="" class="blink-logo-star" />
+        <img src="assets/blink-text.svg" alt="blink" class="blink-logo-text" />
+      </div>
+      <div class="status-right" aria-hidden="true">
+        <svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><path d="M1 11h2V5H1zm4 0h2V3H5zm4 0h2V1H9zm4 0h2V0h-2z"/></svg>
+        <svg viewBox="0 0 17 12" width="17" height="12" fill="currentColor"><path d="M8.5 11.5l8.34-8.34a11.81 11.81 0 00-16.68 0L8.5 11.5z" opacity=".3"/><path d="M8.5 11.5l3.7-3.7a5.21 5.21 0 00-7.4 0l3.7 3.7z"/></svg>
+        <svg viewBox="0 0 25 13" width="25" height="13" fill="none" stroke="currentColor" stroke-width="1"><rect x="1" y="1.5" width="21" height="10" rx="2.5"/><rect x="3" y="3.5" width="17" height="6" rx="1.5" fill="currentColor" stroke="none"/><path d="M23 5v3" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+    </header>
+
+    <!-- ========== CLOSE BUTTON ========== -->
+    <button class="square-btn square-btn-close" aria-label="закрыть">
+      <img src="assets/icon-close.svg" alt="" />
+    </button>
+
+    <!-- ========== BOTTOM CARD ========== -->
+    <section class="bottom-card">
+      <!-- стикеры, выезжающие из карточки -->
+      <img src="assets/devil.png" class="sticker sticker-eggplant" alt="" aria-hidden="true" />
+      <img src="assets/star.png" class="sticker sticker-star-small" alt="" aria-hidden="true" />
+
+      <div class="bottom-content">
+        <div class="rank-block reveal" style="--rev-delay: .55s">
+          <div class="rank-headline">
+            ты сегодня <span class="rank-num">#8</span><br/>в&nbsp;москве по скорости
+          </div>
+          <div class="rank-quip">так и быть, в полицию не сообщим</div>
+        </div>
+
+        <button class="cta-btn reveal" style="--rev-delay: .8s">
+          поделиться рекордом
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== HOME INDICATOR ========== -->
+    <div class="home-indicator" aria-hidden="true"></div>
+
+    <!-- ========== iOS SHARE SHEET (картинка из Figma) ========== -->
+    <div class="ios-share" id="iosShare" aria-hidden="true">
+      <div class="ios-share-backdrop" data-share-close></div>
+      <div class="ios-share-sheet" role="dialog" aria-label="поделиться">
+        <img class="iss-img" src="assets/share-sheet.png" alt="поделиться: сегодня я разогнался до 168 км/ч" />
+        <!-- невидимая кнопка поверх нарисованного крестика -->
+        <button class="iss-close-hit" data-share-close aria-label="закрыть"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PM ANALYSIS SIDEBAR ============ -->
+  <aside class="pm-analysis">
+    <header class="pm-head">
+      <h2>воронка</h2>
+    </header>
+
+    <div class="funnel">
+      <svg class="fn-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="fgrad" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0"   stop-color="#ff7a3d"/>
+            <stop offset=".55" stop-color="#ff3d8a"/>
+            <stop offset="1"   stop-color="#c14ad8"/>
+          </linearGradient>
+        </defs>
+        <!-- 5 трапеций, бесшовно соединённых, ширины по √-scale объёмов -->
+        <!-- HW: MAU=50, 510k=18.25, 255k=12.91, 38k=5.00, 21k=3.71, 5.1k=1.82 -->
+        <polygon points="0,0 100,0 68.25,20 31.75,20"           fill="url(#fgrad)"/>
+        <polygon points="31.75,20 68.25,20 62.91,40 37.09,40"   fill="url(#fgrad)"/>
+        <polygon points="37.09,40 62.91,40 55.00,60 45.00,60"   fill="url(#fgrad)"/>
+        <polygon points="45.00,60 55.00,60 53.71,80 46.29,80"   fill="url(#fgrad)"/>
+        <polygon points="46.29,80 53.71,80 51.82,100 48.18,100" fill="url(#fgrad)"/>
+      </svg>
+
+      <ol class="fn-labels">
+        <li style="--y: 0%">
+          <span class="fn-name">MAU</span>
+          <span class="fn-vals"><b>3 833 569</b></span>
+        </li>
+        <li style="--y: 20%">
+          <span class="fn-name">пересекли 120 км/ч</span>
+          <span class="fn-vals"><b>510 987</b><em>13.3%</em></span>
+        </li>
+        <li style="--y: 40%">
+          <span class="fn-name">открыли экран</span>
+          <span class="fn-vals"><b>255 493</b><em>50%</em></span>
+        </li>
+        <li style="--y: 60%">
+          <span class="fn-name">тапнули «поделиться»</span>
+          <span class="fn-vals"><b>38 324</b><em>15%</em></span>
+        </li>
+        <li style="--y: 80%">
+          <span class="fn-name">завершили шеринг</span>
+          <span class="fn-vals"><b>21 078</b><em>55%</em></span>
+        </li>
+        <li style="--y: 100%">
+          <span class="fn-name">привлечённые юзеры</span>
+          <span class="fn-vals"><b>≈5 100</b><em>k≈0.01</em></span>
+        </li>
+      </ol>
+    </div>
+
+    <section class="pm-sources">
+      <h3>обоснование конверсий</h3>
+      <ol>
+        <li>
+          <span class="src-tag">тапнули поделиться · 15%</span>
+          <b>Spotify Newsroom — Wrapped 2023 (06.12.2023)</b>
+          <q>156 миллионов из 574М MAU вовлеклись в Wrapped</q>
+        </li>
+        <li>
+          <span class="src-tag">завершили шеринг · 55%</span>
+          <b>AppsFlyer — The State of App Marketing 2023</b>
+          <q>Конверсия нативного share-sheet в потребительских приложениях — 50–65%</q>
+        </li>
+        <li>
+          <span class="src-tag">охват шера · ≈40 viewers</span>
+          <b>Branch.io — Sharing &amp; Referral Benchmarks 2022</b>
+          <q>Среднестатистическая расшаренная ссылка собирает 30–60 уникальных открытий за 24 часа</q>
+        </li>
+        <li>
+          <span class="src-tag">привлечённые юзеры · k ≈ 0.01</span>
+          <b>AppsFlyer Performance Index — viral mechanics</b>
+          <q>K-фактор у потребительских приложений с социальным шерингом — 0.05–0.20</q>
+        </li>
+      </ol>
+    </section>
+  </aside>
+
+  <script src="./app.js"></script>
+</body>
+</html>
