@@ -16,8 +16,28 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./styles.css" />
+  <style>
+    /* preloader — inline для предотвращения FOUC */
+    .preload-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      background: #050507;
+    }
+    .preload-spinner {
+      width: 36px; height: 36px;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #ff7a3d;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <div class="preload-overlay" id="preload" aria-hidden="true">
+    <div class="preload-spinner"></div>
+  </div>
+
   <div class="screen">
 
     <!-- ========== MAP LAYER ========== -->

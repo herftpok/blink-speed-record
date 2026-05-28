@@ -31,13 +31,38 @@ document.querySelector('.square-btn-close')?.addEventListener('click', () => {
 
 /* По умолчанию экран отрисован в финальном состоянии — гарантирует
  * корректный screenshot/preview без JS. Анимации включаются, когда JS жив. */
-document.addEventListener('DOMContentLoaded', () => {
+/* ---------- Ждём загрузку всех изображений перед показом ---------- */
+function waitForImages() {
+  const imgs = Array.from(document.images);
+  return Promise.all(imgs.map((img) => {
+    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+    return new Promise((res) => {
+      const done = () => {
+        img.removeEventListener('load', done);
+        img.removeEventListener('error', done);
+        res();
+      };
+      img.addEventListener('load', done);
+      img.addEventListener('error', done);
+    });
+  }));
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  // Safety-timeout 15с — на случай, если какой-то ассет завис
+  const safety = new Promise((r) => setTimeout(r, 15000));
+  await Promise.race([waitForImages(), safety]);
+
+  document.documentElement.classList.add('loaded');
+  fitScreen();
+
+  // Анимации стартуют сразу после реveal — пользователь видит сначала
+  // статичный кадр, затем motion в нём
   requestAnimationFrame(() => {
     document.documentElement.classList.add('is-animated');
   });
-  // dev-хелпер: открыть шит сразу для превью
-  if (location.hash === '#share') setTimeout(openShare, 200);
-  fitScreen();
+
+  if (location.hash === '#share') setTimeout(openShare, 400);
 });
 
 /* ---------- fitScreen: вписываем 390×844 прототип в viewport ---------- */
